@@ -115,10 +115,7 @@ header>svg{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:70px}
 </style>
 <section class="card" id="tide">
   <div class="head"><h2>Maré</h2><span class="tag" id="tideDay"></span></div>
-  <div class="big"><div class="arrow" id="tideArrow">·</div><div><div class="num" id="tideState">Carregando…</div><div class="tag" id="tideNext"></div></div></div>
   <svg id="tideSvg" height="150" role="img" aria-label="Curva da maré de hoje"></svg>
-  <div class="ext" id="tideList"></div>
-  <p class="note">Horários do modelo de nível do mar Open-Meteo para Maceió. As alturas são em relação ao nível médio, não ao zero da tábua da Marinha; use para saber quando enche e quando seca.</p>
 </section>
 
 <style>
@@ -231,12 +228,7 @@ const m=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2).replace('.',',')+' m';
 function drawTide(){
   const now=Date.now(),d0=dayStart(now),d1=d0+864e5;
   $('tideDay').textContent='hoje, '+wk.format(now);
-  if(!tide){$('tideState').textContent='Sem dados agora';$('tideNext').textContent='Verifique a conexão e abra de novo.';return}
-  const next=tide.ext.find(e=>e.ms>now);
-  const rising=next?next.hi:at(now+6e5)>at(now);
-  $('tideState').textContent=rising?'Enchendo':'Secando';
-  $('tideArrow').textContent=rising?'↑':'↓';
-  if(next){const mins=Math.round((next.ms-now)/6e4);$('tideNext').textContent=(next.hi?'Preamar':'Baixa-mar')+' às '+t(next.ms)+' · em '+(mins>=60?Math.floor(mins/60)+'h'+String(mins%60).padStart(2,'0'):mins+' min')}
+  if(!tide){$('tideDay').textContent='sem dados agora';return}
   const svg=$('tideSvg'),W=svg.clientWidth||320,H=150,pad=22;
   const day=tide.pts.filter(p=>p[0]>=d0&&p[0]<=d1);
   const vs=tide.pts.map(p=>p[1]),lo=Math.min(...vs),hi=Math.max(...vs);
@@ -248,8 +240,6 @@ function drawTide(){
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   svg.innerHTML=`<path d="${line}L${W} ${H} L0 ${H}Z" fill="${css('--foam')}" opacity=".35"/><path d="${line}" fill="none" stroke="${css('--sea')}" stroke-width="2.5"/>${hours}${marks}
   <line x1="${x(now)}" x2="${x(now)}" y1="8" y2="${H-pad}" stroke="${css('--coral')}" stroke-width="2"/><circle cx="${x(now)}" cy="${y(nv)}" r="6" fill="${css('--coral')}" stroke="#fff" stroke-width="2"/>`;
-  const list=tide.ext.filter(e=>e.ms>now-3*3600e3).slice(0,6);
-  $('tideList').innerHTML=list.map(e=>`<div class="${e.hi?'hi':''}"><small>${e.ms>=d1?wk.format(e.ms)+' · ':''}${e.hi?'preamar':'baixa-mar'}</small><b>${t(e.ms)}</b><small>${m(e.v)}</small></div>`).join('');
 }
 
 /* ---------- ciclo ---------- */
