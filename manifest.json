@@ -1,26 +1,18 @@
 {
-  "name": "Ponto Verde - Windguru",
-  "short_name": "PontoVerde",
-  "description": "Widget Windguru para o Ponto Verde",
-  "start_url": "/",
+  "name": "Vento ao Vivo · Ponta Verde",
+  "short_name": "Vento ao Vivo",
+  "description": "Vento ao vivo, maré e sol no Farol da Ponta Verde, Maceió.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
   "orientation": "portrait",
-  "scope": "/",
+  "background_color": "#0a4d5c",
+  "theme_color": "#0a4d5c",
   "lang": "pt-BR",
   "icons": [
-    {
-      "src": "/icon-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
