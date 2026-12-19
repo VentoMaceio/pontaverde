@@ -32,6 +32,13 @@ main{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top))
 .ch small{display:block;color:var(--soft);font-size:15px;margin-top:2px}
 .ch .bt{margin-left:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--edge);background:rgba(255,255,255,.04);display:grid;place-items:center;flex:none}
 .ch .bt svg{width:24px;height:24px}
+/* celular deitado: só o widget do Windguru, na largura toda */
+@media (orientation:landscape) and (max-height:520px){
+  main{max-width:none;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  #hero,#tide,footer{display:none}
+  #live{margin:0!important;padding:4px 8px!important;border-radius:16px}
+  .wg-live>div{max-width:none!important}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -125,7 +132,7 @@ footer{text-align:center;font-size:13px;color:#0f3a40;padding:22px 10px 0}
 footer a{color:inherit}
 </style>
 <footer>
-  Vento: <a href="https://www.windguru.cz/station/15572" target="_blank" rel="noopener">Windguru</a> · Maré: tábua da Marinha, Porto de Maceió · v16
+  Vento: <a href="https://www.windguru.cz/station/15572" target="_blank" rel="noopener">Windguru</a> · Maré: tábua da Marinha, Porto de Maceió · v17
 </footer>
 </main>
 
@@ -266,6 +273,8 @@ setInterval(all,60e3);
 setInterval(loadTide,3600e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)all()});
 const ro=new ResizeObserver(()=>{if(tide)drawTide()});ro.observe($('tideSvg'));
+// ao virar o celular, recarrega para o Windguru redesenhar o gráfico na largura nova
+const land=matchMedia('(orientation:landscape) and (max-height:520px)');land.addEventListener?.('change',()=>location.reload());
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
