@@ -1,8 +1,8 @@
-// Vento ao Vivo: guarda só os arquivos do próprio app.
-// Página: rede primeiro (sempre a versão nova), cache se estiver sem internet.
-// Windguru e Open-Meteo não passam por aqui.
-const CACHE = 'pontaverde-v13';
-const FILES = ['./', 'index.html', 'manifest.json', 'icon-192x192.png', 'apple-touch-icon.png', 'hero.jpg'];
+// Vento ao Vivo: abre na hora com a cópia guardada e atualiza em segundo plano.
+// Windguru e outros sites não passam por aqui; as fontes do Google ficam guardadas.
+const CACHE = 'pontaverde-v14';
+const FILES = ['./', 'index.html', 'manifest.json', 'hero.webp', 'hero.jpg', 'icon-192x192.png', 'apple-touch-icon.png'];
+const FONTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
@@ -15,11 +15,14 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request)
-      .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
-      .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
-  );
+  const same = u.origin === location.origin, font = FONTS.includes(u.hostname);
+  if (!same && !font) return;
+  e.respondWith(caches.open(CACHE).then(async c => {
+    const hit = await c.match(e.request, { ignoreSearch: same });
+    const net = fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }).catch(() => null);
+    if (hit) { if (same) e.waitUntil(net); return hit; }       // cópia guardada na hora; atualiza em segundo plano
+    return (await net) || (same ? c.match('index.html') : Response.error());
+  }));
 });

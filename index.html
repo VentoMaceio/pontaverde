@@ -15,7 +15,9 @@
 <title>Vento ao Vivo · Ponta Verde</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://www.windguru.cz">
+<link rel="preload" as="image" href="hero.webp" type="image/webp">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..700&display=swap" rel="stylesheet">
 <style>
 :root{--tiffany:#81d8d0;--night:#0f2430;--night2:#152f3c;--edge:rgba(255,255,255,.08);--ink:#eaf4f5;--soft:#93aab3;--teal:#5fe0cf;--blue:#3d8fd6;--coral:#ff6b4a;--sun:#ffc94d;--gold:#e9b949}
 *{box-sizing:border-box;min-width:0}
@@ -38,8 +40,8 @@ main{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top))
 
 <style>
 #hero{position:relative;color:#fff;background:#4d6f78;box-shadow:0 10px 30px rgba(8,52,58,.22);margin-top:0;border:1px solid rgba(255,255,255,.35)}
-#hero .bg{position:absolute;inset:-20px;background:url(hero.jpg) left center/cover no-repeat;filter:blur(14px) saturate(.9)}
-#hero .ph{position:absolute;top:0;bottom:0;right:0;aspect-ratio:16/9;background:url(hero.jpg) center/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.5) 18%,#000 40%);mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.5) 18%,#000 40%)}
+#hero .bg{position:absolute;inset:-20px;background:url(hero.jpg) left center/cover no-repeat;background-image:image-set(url(hero.webp) type("image/webp"),url(hero.jpg) type("image/jpeg"));filter:blur(14px) saturate(.9)}
+#hero .ph{position:absolute;top:0;bottom:0;right:0;aspect-ratio:16/9;background:url(hero.jpg) center/cover no-repeat;background-image:image-set(url(hero.webp) type("image/webp"),url(hero.jpg) type("image/jpeg"));-webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.5) 18%,#000 40%);mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.5) 18%,#000 40%)}
 #hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(78,108,118,.62) 0%,rgba(78,108,118,.45) 38%,rgba(78,108,118,.1) 58%,rgba(78,108,118,0) 70%)}
 #hero .in{position:relative;z-index:2;padding:14px 16px 13px}
 .loc{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.35)}
