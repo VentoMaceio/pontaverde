@@ -151,7 +151,7 @@ footer{text-align:center;font-size:13px;color:#0f3a40;padding:22px 10px 0}
 footer a{color:inherit}
 </style>
 <footer>
-  Vento: <a href="https://www.windguru.cz/station/15572" target="_blank" rel="noopener">Windguru</a> · Maré: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> · Sol: cálculo astronômico
+  Vento: <a href="https://www.windguru.cz/station/15572" target="_blank" rel="noopener">Windguru</a> · Maré: tábua da Marinha, Porto de Maceió · Sol: cálculo astronômico
 </footer>
 </main>
 
@@ -218,34 +218,63 @@ function drawSun(){
   ${up?`<circle cx="${x(now)}" cy="${arc(now)}" r="20" fill="#ffd36b" opacity=".35" filter="url(#gl)"/><circle cx="${x(now)}" cy="${arc(now)}" r="11" fill="#ffd36b"/>`:''}`;
 }
 
-/* ---------- maré (Open-Meteo, nível do mar) ---------- */
-let tide=null;
-const KEY='aovivo-tide';
-async function loadTide(){
-  const url=`https://marine-api.open-meteo.com/v1/marine?latitude=${LAT}&longitude=${LNG}&hourly=sea_level_height_msl&timeformat=unixtime&past_days=1&forecast_days=3`;
-  try{
-    const j=await (await fetch(url)).json();
-    const T=j.hourly.time.map(s=>s*1000),V=j.hourly.sea_level_height_msl;
-    if(!T.length)throw 0;
-    tide=build(T,V);try{localStorage.setItem(KEY,JSON.stringify({T,V}))}catch(e){}
-  }catch(e){
-    try{const c=JSON.parse(localStorage.getItem(KEY));if(c)tide=build(c.T,c.V)}catch(e2){}
-  }
-  drawTide();
+/* ---------- maré: Porto de Maceió (constantes harmônicas ajustadas à tábua da Marinha) ---------- */
+const TIDE_Z0=1.157; // nível médio (m) acima do zero da tábua
+// [nome, amplitude m, fase °, Doodson τ,s,h,p, extra °, tipo nodal]
+const TIDE_C=[
+  ['M2',0.7049,192.1,2,0,0,0,0,'m2'],
+  ['S2',0.2460,207.7,2,2,-2,0,0,'1'],
+  ['N2',0.1294,185.3,2,-1,0,1,0,'m2'],
+  ['K2',0.0691,208.6,2,2,0,0,0,'k2'],
+  ['L2',0.0248,207.6,2,1,0,-1,180,'m2'],
+  ['MU2',0.0414,161.0,2,-2,2,0,0,'m2'],
+  ['NU2',0.0199,182.4,2,-1,2,-1,0,'m2'],
+  ['2N2',0.0197,179.4,2,-2,0,2,0,'m2'],
+  ['K1',0.0412,94.9,1,1,0,0,90,'k1'],
+  ['O1',0.0530,347.6,1,-1,0,0,-90,'o1'],
+  ['P1',0.0143,58.9,1,1,-2,0,-90,'1'],
+  ['Q1',0.0185,322.4,1,-2,0,1,-90,'o1'],
+  ['J1',0.0031,176.9,1,2,0,-1,90,'j1'],
+  ['M4',0.0105,355.6,4,0,0,0,0,'m4'],
+  ['MS4',0.0019,40.2,4,2,-2,0,0,'m2'],
+  ['MN4',0.0034,299.5,4,-1,0,1,0,'m4'],
+  ['M3',0.0064,61.2,3,0,0,0,180,'m3'],
+  ['MK3',0.0017,25.0,3,1,0,0,90,'mk3'],
+  ['M6',0.0180,357.8,6,0,0,0,0,'m6'],
+  ['2MS6',0.0116,349.4,6,2,-2,0,0,'m4'],
+  ['SA',0.0868,72.2,0,0,1,0,0,'1'],
+  ['SSA',0.0013,21.7,0,0,2,0,0,'1'],
+  ['MM',0.0008,129.4,0,1,0,-1,0,'1'],
+  ['MF',0.0189,22.5,0,2,0,0,0,'mf']
+];
+/* Maré do Porto de Maceió por análise harmônica (constantes ajustadas à tábua da Marinha do Brasil, DHN) */
+function tideAt(ms){
+  const D=Math.PI/180,ts=ms/1000,T=(ts/86400+2440587.5-2451545)/36525;
+  const s=218.3164477+481267.88123421*T,h=280.46646+36000.76983*T,p=83.3532465+4069.0137287*T,N=(125.04452-1934.136261*T)*D;
+  const tau=15*((ts/3600)%24)+180+h-s;
+  const fm2=1.0004-0.0373*Math.cos(N)+0.0002*Math.cos(2*N),um2=-2.14*Math.sin(N);
+  const k1=[1.0060+0.1150*Math.cos(N)-0.0088*Math.cos(2*N)+0.0006*Math.cos(3*N),-8.86*Math.sin(N)+0.68*Math.sin(2*N)-0.07*Math.sin(3*N)];
+  const nod={'1':[1,0],m2:[fm2,um2],m4:[fm2*fm2,2*um2],m3:[fm2**1.5,1.5*um2],m6:[fm2**3,3*um2],k1,
+    o1:[1.0089+0.1871*Math.cos(N)-0.0147*Math.cos(2*N)+0.0014*Math.cos(3*N),10.80*Math.sin(N)-1.34*Math.sin(2*N)+0.19*Math.sin(3*N)],
+    k2:[1.0241+0.2863*Math.cos(N)+0.0083*Math.cos(2*N)-0.0015*Math.cos(3*N),-17.74*Math.sin(N)+0.68*Math.sin(2*N)-0.04*Math.sin(3*N)],
+    mf:[1.043+0.414*Math.cos(N),-23.7*Math.sin(N)+2.7*Math.sin(2*N)],
+    j1:[1.0129+0.1676*Math.cos(N)-0.0170*Math.cos(2*N),-12.94*Math.sin(N)+1.34*Math.sin(2*N)],
+    mk3:[fm2*k1[0],um2+k1[1]]};
+  let z=TIDE_Z0;
+  for(const [,A,g,a,b,c,d,e,k] of TIDE_C){const [f,u]=nod[k];z+=A*f*Math.cos((a*tau+b*s+c*h+d*p+e+u-g)*D)}
+  return z;
 }
-function build(T,V){
-  const pts=[];
-  for(let i=0;i<T.length-1;i++){
-    const p0=V[Math.max(i-1,0)],p1=V[i],p2=V[i+1],p3=V[Math.min(i+2,V.length-1)];
-    for(let k=0;k<10;k++){const u=k/10,v=0.5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u);pts.push([T[i]+u*3600e3,v])}
-  }
-  pts.push([T.at(-1),V.at(-1)]);
+
+let tide=null;
+function loadTide(){
+  const d0=dayStart(Date.now())-864e5,pts=[];
+  for(let t=d0;t<=d0+4*864e5;t+=3e5)pts.push([t,tideAt(t)]);
   const ext=[];
   for(let i=1;i<pts.length-1;i++){const [a,b,c]=[pts[i-1][1],pts[i][1],pts[i+1][1]];if(b>a&&b>=c)ext.push({ms:pts[i][0],v:b,hi:1});if(b<a&&b<=c)ext.push({ms:pts[i][0],v:b,hi:0})}
-  return{pts,ext};
+  tide={pts,ext};drawTide();
 }
 const at=ms=>{const p=tide.pts;for(let i=1;i<p.length;i++)if(p[i][0]>=ms){const f=(ms-p[i-1][0])/(p[i][0]-p[i-1][0]);return p[i-1][1]+f*(p[i][1]-p[i-1][1])}return null};
-const m=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1).replace('.',',')+' m';
+const m=v=>v.toFixed(1).replace('.',',')+' m';
 function drawTide(){
   const now=Date.now(),d0=dayStart(now),d1=d0+864e5;
   $('tideDay').textContent='hoje, '+wk.format(now);
@@ -295,7 +324,7 @@ function drawTide(){
 const all=()=>{tick();drawSun();if(tide)drawTide()};
 all();loadTide();
 setInterval(all,60e3);
-setInterval(loadTide,3*3600e3);
+setInterval(loadTide,3600e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)all()});
 const ro=new ResizeObserver(()=>{drawSun();if(tide)drawTide()});ro.observe($('tideSvg'));
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

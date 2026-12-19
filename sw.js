@@ -1,7 +1,7 @@
 // Vento ao Vivo: guarda só os arquivos do próprio app.
 // Página: rede primeiro (sempre a versão nova), cache se estiver sem internet.
 // Windguru e Open-Meteo não passam por aqui.
-const CACHE = 'pontaverde-v7';
+const CACHE = 'pontaverde-v8';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192x192.png', 'apple-touch-icon.png', 'hero.jpg'];
 
 self.addEventListener('install', e => {
