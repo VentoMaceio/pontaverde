@@ -132,7 +132,7 @@ footer{text-align:center;font-size:13px;color:#0f3a40;padding:22px 10px 0}
 footer a{color:inherit}
 </style>
 <footer>
-  Vento: <a href="https://www.windguru.cz/station/15572" target="_blank" rel="noopener">Windguru</a> · Maré: tábua da Marinha, Porto de Maceió · v18
+  Vento: <a href="https://www.windguru.cz/station/15572" target="_blank" rel="noopener">Windguru</a> · Maré: tábua da Marinha, Porto de Maceió · v19
 </footer>
 </main>
 
@@ -219,35 +219,38 @@ const at=ms=>{const p=tide.pts;for(let i=1;i<p.length;i++)if(p[i][0]>=ms){const 
 const m=v=>v.toFixed(1).replace('.',',')+' m';
 function drawTide(){
   const now=Date.now(),d0=dayStart(now),d1=d0+864e5;
-  $('tideDay').textContent='hoje, '+wk.format(now);
+  $('tideDay').textContent='próximas marés';
   if(!tide){$('tideDay').textContent='sem dados de maré agora';return}
   const next=tide.ext.find(e=>e.ms>now);
   const rising=next?next.hi:at(now+6e5)>at(now);
   
   const svg=$('tideSvg'),W=svg.clientWidth||320,H=330,top=124,bot=30,left=0,lowPad=54;
-  const day=tide.pts.filter(p=>p[0]>=d0&&p[0]<=d1);
-  const vs=day.map(p=>p[1]),lo=Math.min(...vs),hi=Math.max(...vs);
-  const x=ms=>left+(ms-d0)/864e5*(W-left),y=v=>H-bot-lowPad-(v-lo)/(hi-lo)*(H-bot-lowPad-top);
-  const line=day.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('');
-  const grid=[0,6,12,18].map(h=>`<line x1="${x(d0+h*3600e3)}" x2="${x(d0+h*3600e3)}" y1="${top-58}" y2="${H-bot}" stroke="#ffffff" stroke-opacity=".07"/><text x="${x(d0+h*3600e3)+2}" y="${H-10}" font-size="14" fill="#93aab3">${h}h</text>`).join('')
+  /* janela das 4 marés: a última antes de agora e as 3 seguintes, com folga nas pontas */
+  let k=tide.ext.findIndex(e=>e.ms>now)-1;if(k<0)k=0;k=Math.min(k,tide.ext.length-4);
+  const four=tide.ext.slice(k,k+4),PAD=1.5*3600e3;
+  const t0=Math.max(four[0].ms-PAD,tide.pts[0][0]),t1=Math.min(four[3].ms+PAD,tide.pts.at(-1)[0]),span=t1-t0;
+  const win=tide.pts.filter(p=>p[0]>=t0&&p[0]<=t1);
+  const vs=win.map(p=>p[1]),lo=Math.min(...vs),hi=Math.max(...vs);
+  const x=ms=>left+(ms-t0)/span*(W-left),y=v=>H-bot-lowPad-(v-lo)/(hi-lo)*(H-bot-lowPad-top);
+  const line=win.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('');
+  const ticks=[];for(let h=dayStart(t0);h<=t1;h+=6*3600e3)if(h>=t0)ticks.push(h);
+  const grid=ticks.map(h=>{const hh=Math.round((h-dayStart(h))/3600e3),lab=hh?hh+'h':wk.format(h).replace('.','');return `<line x1="${x(h)}" x2="${x(h)}" y1="${top-58}" y2="${H-bot}" stroke="#ffffff" stroke-opacity="${hh?'.07':'.18'}"/>${x(h)+lab.length*9+6<=W?`<text x="${x(h)+3}" y="${H-10}" font-size="14" fill="#93aab3"${hh?'':' font-weight="600"'}>${lab}</text>`:''}`}).join('')
     +[0,1,2].map(i=>{const yy=top-30+i*(H-bot-top+30)/3;return `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#ffffff" stroke-opacity=".06"/>`}).join('')
     +`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" stroke="#ffffff" stroke-opacity=".14"/>`;
-  /* todas as preamares e baixa-mares do dia levam hora e altura (a próxima em laranja) */
-  const ex=tide.ext.filter(e=>e.ms>=d0&&e.ms<d1);
+  /* as 4 marés com hora e altura junto do ponto: alta em cima, baixa embaixo (a próxima em laranja) */
   const boxes=[];
-  const marks=ex.map(e=>{
-    const isNext=next&&e.ms===next.ms;
-    const px=x(e.ms),py=y(e.v),lx0=Math.min(Math.max(px,38),W-50),lx=lx0,ly=e.hi?py-46:py+24;
-    const col=isNext?'#ff6b4a':e.hi?'#5fe0cf':'#5a9fd8',ink=isNext?'#fff':'#0f2430';
-    boxes.push([lx-38,ly-12,lx+50,ly+30]);
-    const arrow=e.hi?'M0 4V-4M-3.5-.5 0-4 3.5-.5':'M0-4V4M-3.5 .5 0 4 3.5 .5';
-    return `<circle cx="${px}" cy="${py}" r="7" fill="${col}"/><circle cx="${px}" cy="${py}" r="11" fill="${col}" opacity=".25"/>
-    <g transform="translate(${lx-26},${ly})"><circle r="10" fill="${col}"/><path d="${arrow}" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/></g>
-    <text x="${lx-12}" y="${ly+6}" paint-order="stroke" stroke="#16303b" stroke-width="5" stroke-linejoin="round" font-size="17" font-weight="600" fill="#eaf4f5">${t(e.ms)}</text>
-    <text x="${lx-12}" y="${ly+24}" paint-order="stroke" stroke="#16303b" stroke-width="5" stroke-linejoin="round" font-size="13" fill="#93aab3">${m(e.v)}</text>`}).join('');
-  const sun=sunTimes(d0+12*3600e3),ny0=top-58,nh=H-bot-ny0;
-  const band=(a,b)=>`<rect x="${x(a)}" y="${ny0}" width="${Math.max(x(b)-x(a),0)}" height="${nh}" fill="#03080c" opacity=".6"/>`;
-  const nights=band(d0,sun.rise)+band(sun.set,d1)+`<rect x="${x(sun.rise)}" y="${ny0}" width="${x(sun.set)-x(sun.rise)}" height="${nh}" fill="#3f7d92" opacity=".22"/>`;
+  const marks=four.map(e=>{
+    const isNext=next&&e.ms===next.ms,px=x(e.ms),py=y(e.v);
+    const col=isNext?'#ff6b4a':e.hi?'#5fe0cf':'#5a9fd8',lw=t(e.ms).length*9.4+m(e.v).length*7.4+8;
+    const lx=Math.min(Math.max(px,lw/2+2),W-lw/2-2),ly=e.hi?py-18:py+30;
+    boxes.push([lx-lw/2,ly-16,lx+lw/2,ly+5]);
+    return `<circle cx="${px}" cy="${py}" r="11" fill="${col}" opacity=".25"/><circle cx="${px}" cy="${py}" r="6.5" fill="${col}" stroke="#fff" stroke-width="2"/>
+    <text x="${lx}" y="${ly}" text-anchor="middle" paint-order="stroke" stroke="#16303b" stroke-width="5" stroke-linejoin="round"><tspan font-size="16" font-weight="600" fill="${isNext?'#ffb09e':'#eaf4f5'}">${t(e.ms)}</tspan><tspan font-size="13" fill="#93aab3" dx="6">${m(e.v)}</tspan></text>`}).join('');
+  const ny0=top-58,nh=H-bot-ny0;
+  const band=(a,b)=>{a=Math.max(a,t0);b=Math.min(b,t1);return b>a?`<rect x="${x(a)}" y="${ny0}" width="${x(b)-x(a)}" height="${nh}" fill="#03080c" opacity=".6"/>`:''};
+  let nights='';
+  for(let d=dayStart(t0)-864e5;d<=t1;d+=864e5){const s1=sunTimes(d+12*3600e3),s2=sunTimes(d+36*3600e3);nights+=band(s1.set,s2.rise)}
+  const sun=sunTimes(dayStart(now)+12*3600e3);
   $('tideNight').textContent='noite: pôr do sol às '+t(sun.set)+' · nascer às '+t(sun.rise);
   const nx=x(now),ny=y(at(now));
   const ann=next?`<g transform="translate(${W},20)" text-anchor="end">
