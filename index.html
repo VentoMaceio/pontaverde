@@ -78,7 +78,8 @@ main{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top))
 <style>
 #live{background:#fff;padding:18px;box-shadow:0 10px 30px rgba(8,52,58,.18)}
 #live h3{font-size:20px;font-weight:600;margin:0 0 10px}
-.wg-live{display:flex;justify-content:center;min-height:200px}
+.wg-live{display:flex;justify-content:center;min-height:200px;position:relative}
+.wg-live .shield{position:absolute;inset:0;z-index:5;background:transparent} /* película: o dedo rola a página, não o widget */
 .wg-live>div{width:100%;max-width:400px}
 #chart6{border-radius:12px;overflow:hidden;min-height:250px}
 .wg-live iframe{pointer-events:none}
@@ -97,7 +98,7 @@ main{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top))
   window.addEventListener ? window.addEventListener("load", loader, false) : window.attachEvent("onload", loader);
 })(window, document);
 </script>
-  </div></div>
+  </div><div class="shield" aria-hidden="true"></div></div>
 </section>
 
 <style>
@@ -124,7 +125,7 @@ footer{text-align:center;font-size:13px;color:#0f3a40;padding:22px 10px 0}
 footer a{color:inherit}
 </style>
 <footer>
-  Vento: <a href="https://www.windguru.cz/station/15572" target="_blank" rel="noopener">Windguru</a> · Maré: tábua da Marinha, Porto de Maceió
+  Vento: <a href="https://www.windguru.cz/station/15572" target="_blank" rel="noopener">Windguru</a> · Maré: tábua da Marinha, Porto de Maceió · v16
 </footer>
 </main>
 
