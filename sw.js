@@ -1,7 +1,7 @@
 // Vento ao Vivo: abre na hora com a cópia guardada e atualiza em segundo plano.
 // Windguru e outros sites não passam por aqui; as fontes do Google ficam guardadas.
-const CACHE = 'pontaverde-v14';
-const FILES = ['./', 'index.html', 'manifest.json', 'hero.webp', 'hero.jpg', 'icon-192x192.png', 'apple-touch-icon.png'];
+const CACHE = 'pontaverde-v15';
+const FILES = ['./', 'index.html', 'manifest.json', 'hero.webp', 'hero.jpg', 'hero-blur.webp', 'icon-192x192.png', 'apple-touch-icon.png'];
 const FONTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
