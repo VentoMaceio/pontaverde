@@ -1,6 +1,6 @@
 // Vento ao Vivo: página busca a versão nova (até 1,5 s) e cai para a cópia guardada; foto, ícones e fontes vêm da cópia guardada.
 // Windguru e outros sites não passam por aqui; as fontes do Google ficam guardadas.
-const CACHE = 'pontaverde-v17';
+const CACHE = 'pontaverde-v18';
 const FILES = ['./', 'index.html', 'manifest.json', 'hero.webp', 'hero.jpg', 'hero-blur.webp', 'icon-192x192.png', 'apple-touch-icon.png'];
 const FONTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 

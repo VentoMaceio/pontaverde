@@ -132,7 +132,7 @@ footer{text-align:center;font-size:13px;color:#0f3a40;padding:22px 10px 0}
 footer a{color:inherit}
 </style>
 <footer>
-  Vento: <a href="https://www.windguru.cz/station/15572" target="_blank" rel="noopener">Windguru</a> · Maré: tábua da Marinha, Porto de Maceió · v17
+  Vento: <a href="https://www.windguru.cz/station/15572" target="_blank" rel="noopener">Windguru</a> · Maré: tábua da Marinha, Porto de Maceió · v18
 </footer>
 </main>
 
@@ -232,25 +232,35 @@ function drawTide(){
   const grid=[0,6,12,18].map(h=>`<line x1="${x(d0+h*3600e3)}" x2="${x(d0+h*3600e3)}" y1="${top-58}" y2="${H-bot}" stroke="#ffffff" stroke-opacity=".07"/><text x="${x(d0+h*3600e3)+2}" y="${H-10}" font-size="14" fill="#93aab3">${h}h</text>`).join('')
     +[0,1,2].map(i=>{const yy=top-30+i*(H-bot-top+30)/3;return `<line x1="0" x2="${W}" y1="${yy}" y2="${yy}" stroke="#ffffff" stroke-opacity=".06"/>`}).join('')
     +`<line x1="0" x2="${W}" y1="${H-bot}" y2="${H-bot}" stroke="#ffffff" stroke-opacity=".14"/>`;
-  const ex=tide.ext.filter(e=>e.ms>=d0&&e.ms<d1&&!(next&&e.ms===next.ms));
+  /* todas as preamares e baixa-mares do dia levam hora e altura (a próxima em laranja) */
+  const ex=tide.ext.filter(e=>e.ms>=d0&&e.ms<d1);
+  const boxes=[];
   const marks=ex.map(e=>{
-    const px=x(e.ms),py=y(e.v),lx0=Math.min(Math.max(px,34),W-48),lx=Math.abs(lx0-x(now))<56&&e.hi?Math.max(x(now)-62,34):lx0,ly=e.hi?py-46:py+24,col=e.hi?'#5fe0cf':'#5a9fd8';
+    const isNext=next&&e.ms===next.ms;
+    const px=x(e.ms),py=y(e.v),lx0=Math.min(Math.max(px,38),W-50),lx=lx0,ly=e.hi?py-46:py+24;
+    const col=isNext?'#ff6b4a':e.hi?'#5fe0cf':'#5a9fd8',ink=isNext?'#fff':'#0f2430';
+    boxes.push([lx-38,ly-12,lx+50,ly+30]);
     const arrow=e.hi?'M0 4V-4M-3.5-.5 0-4 3.5-.5':'M0-4V4M-3.5 .5 0 4 3.5 .5';
     return `<circle cx="${px}" cy="${py}" r="7" fill="${col}"/><circle cx="${px}" cy="${py}" r="11" fill="${col}" opacity=".25"/>
-    <g transform="translate(${lx-26},${ly})"><circle r="10" fill="${col}"/><path d="${arrow}" stroke="#0f2430" stroke-width="2" fill="none" stroke-linecap="round"/></g>
-    <text x="${lx-12}" y="${ly+6}" font-size="17" font-weight="600" fill="#eaf4f5">${t(e.ms)}</text>
-    <text x="${lx-12}" y="${ly+24}" font-size="13" fill="#93aab3">${m(e.v)}</text>`}).join('');
+    <g transform="translate(${lx-26},${ly})"><circle r="10" fill="${col}"/><path d="${arrow}" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+    <text x="${lx-12}" y="${ly+6}" paint-order="stroke" stroke="#16303b" stroke-width="5" stroke-linejoin="round" font-size="17" font-weight="600" fill="#eaf4f5">${t(e.ms)}</text>
+    <text x="${lx-12}" y="${ly+24}" paint-order="stroke" stroke="#16303b" stroke-width="5" stroke-linejoin="round" font-size="13" fill="#93aab3">${m(e.v)}</text>`}).join('');
   const sun=sunTimes(d0+12*3600e3),ny0=top-58,nh=H-bot-ny0;
   const band=(a,b)=>`<rect x="${x(a)}" y="${ny0}" width="${Math.max(x(b)-x(a),0)}" height="${nh}" fill="#03080c" opacity=".6"/>`;
   const nights=band(d0,sun.rise)+band(sun.set,d1)+`<rect x="${x(sun.rise)}" y="${ny0}" width="${x(sun.set)-x(sun.rise)}" height="${nh}" fill="#3f7d92" opacity=".22"/>`;
   $('tideNight').textContent='noite: pôr do sol às '+t(sun.set)+' · nascer às '+t(sun.rise);
   const nx=x(now),ny=y(at(now));
-  const nextIn=next&&next.ms<d1;
   const ann=next?`<g transform="translate(${W},20)" text-anchor="end">
     <text x="0" y="8" font-size="18" font-weight="600" fill="#eaf4f5">${t(next.ms)} · ${m(next.v)}</text>
     <g transform="translate(${-(t(next.ms)+' · '+m(next.v)).length*9.6-16},2)"><circle r="10" fill="#ff6b4a"/><path d="${next.hi?'M0 4V-4M-3.5-.5 0-4 3.5-.5':'M0-4V4M-3.5 .5 0 4 3.5 .5'}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></g>
     <text x="0" y="32" font-size="15" font-weight="500" fill="#ff6b4a">${rising?'Enchendo':'Secando'} · ${next.hi?'preamar':'baixa-mar'}${next.ms>=d1?' amanhã':''}</text></g>`:'';
-  const nmark=nextIn?`<circle cx="${x(next.ms)}" cy="${y(next.v)}" r="7" fill="#ff6b4a"/>`:'';
+  /* altura de agora, ao lado do ponto, onde não cobrir os rótulos das marés */
+  const nv=at(now),nw=m(nv).length*8.5+52;
+  const over=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+  const cand=[[nx+18,ny-30],[nx+18,ny+14],[nx-18-nw,ny-30],[nx-18-nw,ny+14]].filter(([cx,cy])=>cx>=0&&cx+nw<=W&&cy>=top-56&&cy+20<=H-bot);
+  const pick=cand.find(([cx,cy])=>!boxes.some(b=>over([cx,cy,cx+nw,cy+20],b)))||cand[0];
+  const nlabel=nv!=null&&pick?`<g transform="translate(${pick[0]},${pick[1]})"><rect width="${nw}" height="20" rx="10" fill="#0f2430" stroke="#ff6b4a" stroke-width="1.2"/>
+    <text x="10" y="14.5" font-size="13" fill="#ffb09e">agora <tspan font-weight="600" fill="#fff">${m(nv)}</tspan></text></g>`:'';
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   svg.innerHTML=`<defs>
     <linearGradient id="tl" x1="0" x2="1"><stop offset="0" stop-color="#3d8fd6"/><stop offset="1" stop-color="#5fe0cf"/></linearGradient>
@@ -261,9 +271,9 @@ function drawTide(){
   <path d="${line}L${W} ${H-bot} L0 ${H-bot}Z" fill="url(#ta)"/>
   <path d="${line}" fill="none" stroke="url(#tl)" stroke-width="10" opacity=".18" stroke-linecap="round"/>
   <path d="${line}" fill="none" stroke="url(#tl)" stroke-width="3.5" stroke-linecap="round"/>
-  ${marks}${nmark}${ann}
   <line x1="${nx}" x2="${nx}" y1="${top-30}" y2="${H-bot}" stroke="#ff6b4a" stroke-width="2.5"/>
-  <circle cx="${nx}" cy="${ny}" r="16" fill="#ff6b4a" opacity=".3"/><circle cx="${nx}" cy="${ny}" r="9" fill="#fff" stroke="#ff6b4a" stroke-width="4"/>`;
+  ${marks}${ann}
+  <circle cx="${nx}" cy="${ny}" r="16" fill="#ff6b4a" opacity=".3"/><circle cx="${nx}" cy="${ny}" r="9" fill="#fff" stroke="#ff6b4a" stroke-width="4"/>${nlabel}`;
 }
 
 /* ---------- ciclo ---------- */
